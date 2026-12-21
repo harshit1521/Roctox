@@ -1,0 +1,127 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ENUMS
+
+enum OrderSide {
+  BUY
+  SELL
+}
+
+enum OrderType {
+  LIMIT
+  MARKET
+}
+
+enum OrderStatus {
+  OPEN
+  FILLED
+  CANCELLED
+}
+
+enum Asset {
+  USD
+  USDT
+  USDC
+  BTC
+  ETH
+  SOL
+}
+
+// MODELS
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String
+
+  orders       Order[]
+  balances     Balance[]
+
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Market {
+  id         String  @id @default(uuid()) @db.Uuid
+
+  baseAsset  Asset
+  quoteAsset Asset
+
+  orders     Order[]
+
+  @@unique([baseAsset, quoteAsset])
+}
+
+model Balance {
+  userId    String   @db.Uuid
+  asset     Asset
+
+  available Decimal  @default(0) @db.Decimal(36, 18)
+  locked    Decimal  @default(0) @db.Decimal(36, 18)
+
+  user      User     @relation(fields: [userId], references: [id])
+
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, asset])
+}
+
+model Order {
+  id             String      @id @default(uuid()) @db.Uuid
+
+  userId         String      @db.Uuid
+  marketId       String      @db.Uuid
+
+  side           OrderSide
+  type           OrderType
+  status         OrderStatus @default(OPEN)
+
+  price          Decimal?    @db.Decimal(36, 18)
+  quantity       Decimal     @db.Decimal(36, 18)
+  filledQuantity Decimal     @default(0) @db.Decimal(36, 18)
+  reservedAmount Decimal     @default(0) @db.Decimal(36, 18)
+
+  user           User        @relation(fields: [userId], references: [id])
+  market         Market      @relation(fields: [marketId], references: [id])
+
+  buyFills       Fill[]      @relation("BuyOrder")
+  sellFills      Fill[]      @relation("SellOrder")
+
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([marketId, status, side, price, createdAt])
+}
+
+model Fill {
+  id          String   @id @default(uuid()) @db.Uuid
+
+  buyOrderId  String   @db.Uuid
+  sellOrderId String   @db.Uuid
+
+  price       Decimal  @db.Decimal(36, 18)
+  quantity    Decimal  @db.Decimal(36, 18)
+
+  buyOrder    Order    @relation("BuyOrder", fields: [buyOrderId], references: [id])
+  sellOrder   Order    @relation("SellOrder", fields: [sellOrderId], references: [id])
+
+  createdAt   DateTime @default(now())
+
+  @@index([buyOrderId])
+  @@index([sellOrderId])
+}
+
