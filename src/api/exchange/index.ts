@@ -18,7 +18,7 @@ export const POST = asyncHandler(async (req) => {
         parsed.error.issues.map(i => i.message)
     )
 
-    const userId = req.userId;
+    const userId = req.user!.id;
     const { marketId, side, type, quantity, price } = parsed.data;
 
     // row level locking
@@ -27,53 +27,82 @@ export const POST = asyncHandler(async (req) => {
 
         // 1. lock balance row
         const value = await tx.$queryRaw <{ available: Prisma.Decimal }[]>`
-                SELECT available FROM "Balance"
+                SELECT "available" FROM "Balance"
                 WHERE "userId" = ${userId} 
                 AND asset = 'USD'
                 FOR UPDATE
             `
 
+        if (!value.length) throw new ApiError(400, "no reserve balance found !!!")
+
         let newOrder!: Order;
+        let totalCost: Prisma.Decimal;
 
         if (type === "LIMIT") {
+            if (price == null) {
+                throw new ApiError(400, "Price is required for LIMIT orders");
+            }
+            totalCost = new Prisma.Decimal(quantity).mul(price);
+        }
+        else {
+            const markets = await tx.$queryRaw<
+                { lastTradePrice: Prisma.Decimal | null }[]
+            >`
+            SELECT "lastTradePrice" FROM "Market"
+            WHERE id = ${marketId}
+        `;
 
-            if (value[0].available.lte(quantity * price)) {
+            const marketPrice = markets[0]?.lastTradePrice;
 
-                const totalcost = new Prisma.Decimal(quantity).mul(price);
+            if (marketPrice == null) {
+                throw new ApiError(400, "Market price unavailable");
+            }
 
-                // update balance 
-                await tx.$queryRaw`
+            totalCost = new Prisma.Decimal(quantity).mul(marketPrice);
+        }
+
+        if (value[0].available.lte(quantity * price)) {
+
+            // update balance 
+            await tx.$queryRaw`
                 UPDATE "Balance"
-                SET available = available - ${totalcost},
-                    locked = locked + ${totalcost}
+                SET available = available - ${totalCost},
+                    locked = locked + ${totalCost},
+                    "updatedAt" = NOW()
+
                 WHERE userId = ${userId} AND asset = 'USD';
                 `
-                // create order 
-                newOrder = await tx.order.create({
-                    data: {
-                        userId, marketId, side, type, quantity, price
-                    }
-                })
+            // create order 
+            newOrder = await tx.order.create({
+                data: {
+                    userId, marketId, side, type, quantity, price: price ?? null
+                }
+            })
 
 
-            } else {
-                throw new ApiError(422, "insufficient balance")
-            }
         } else {
-
-            
+            throw new ApiError(422, "insufficient balance")
         }
 
         return newOrder;
     })
 
     if (type === "LIMIT") {
-            await redis.xadd("order", "*", {
-                orderId: order.id, userId, marketId, side, type, quantity, price
-            })
-        } else {
-            await redis.xadd("order", "*", {
-                orderId: order.id, userId, marketId, side, type, quantity,
-            })
-        }
+        await redis.xadd("order", "*", {
+            orderId: order.id, userId, marketId, side, type, quantity, price
+        })
+    } else {
+        await redis.xadd("order", "*", {
+            orderId: order.id, userId, marketId, side, type, quantity,
+        })
+    }
+
+    return Response.json(
+        {
+            success: true,
+            message: "Order submitted successfully",
+            orderId: order.id
+        },
+        { status: 201 }
+    );
 })

@@ -61,6 +61,7 @@ model Market {
   quoteAsset Asset
 
   orders     Order[]
+  lastTradedPrice Decimal @default(0) @db.Decimal(36, 18)
 
   @@unique([baseAsset, quoteAsset])
 }
