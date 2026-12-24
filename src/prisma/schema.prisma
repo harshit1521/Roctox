@@ -26,9 +26,17 @@ enum OrderType {
 }
 
 enum OrderStatus {
+  PENDING
   OPEN
+  PARTIALLY_FILLED
   FILLED
   CANCELLED
+  REJECTED
+}
+
+enum OutboxEventType {
+  ORDER_CREATED
+  ORDER_CANCELLED
 }
 
 enum Asset {
@@ -88,7 +96,7 @@ model Order {
 
   side           OrderSide
   type           OrderType
-  status         OrderStatus @default(OPEN)
+  status         OrderStatus @default(PENDING)
 
   price          Decimal?    @db.Decimal(36, 18)
   quantity       Decimal     @db.Decimal(36, 18)
@@ -126,3 +134,25 @@ model Fill {
   @@index([sellOrderId])
 }
 
+model OutboxEvent {
+  id          BigInt          @id @default(autoincrement())
+
+  eventId     String          @unique @default(uuid())
+
+  eventType   OutboxEventType
+
+  // ID of the entity this event belongs to.
+  // For ORDER_ACCEPTED this will be Order.id.
+  aggregateId String
+
+  // Event data
+  payload     Json
+
+  // NULL = not processed yet
+  processedAt DateTime?
+
+  createdAt   DateTime        @default(now())
+
+  @@index([processedAt, createdAt])
+  @@index([aggregateId])
+}
