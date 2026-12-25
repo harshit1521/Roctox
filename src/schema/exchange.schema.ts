@@ -1,7 +1,7 @@
-import {symbol, z} from "zod";
+import { symbol, z } from "zod";
 
 export const createOrder = z.object({
-    marketId: z.uuid(), 
+    marketId: z.uuid(),
     side: z.enum(["BUY", "SELL"]),
     type: z.enum(["LIMIT", "MARKET"]),
     quantity: z.int(),
@@ -10,6 +10,9 @@ export const createOrder = z.object({
 })
 
 export const orderIdParam = z.object({
-  orderId: z.string().trim().min(1, "Order ID is required"),
+    orderId: z.string().trim().min(1, "Order ID is required"),
 });
 
+export const symbolParam = z.object({
+    symbol: z.string().trim().toUpperCase().min(1, "Symbol is required"),
+});

@@ -43,7 +43,7 @@ export const GET = asyncHandler<OrderContext>(
 );
 
 
-export const DELETE = asyncHandler(async (req: Request, { params }) => {
+export const DELETE = asyncHandler<OrderContext>(async (req, { params }) => {
 
     const parsed = orderIdParam.safeParse(await params);
 
@@ -118,53 +118,35 @@ export const DELETE = asyncHandler(async (req: Request, { params }) => {
             throw new ApiError(404, "Balance not found");
         }
 
-        // Update everything together
-        const cancelledOrder = await prisma.$transaction(async (tx) => {
-
-            // Find user's balance
-            const balance = await tx.balance.findUnique({
-                where: {
-                    userId_asset: {
-                        userId: userId,
-                        asset: asset
-                    }
+        // Unlock the money/asset
+        await tx.balance.update({
+            where: {
+                userId_asset: {
+                    userId: userId,
+                    asset: asset
                 }
-            });
-
-            if (!balance) {
-                throw new ApiError(404, "Balance not found");
+            },
+            data: {
+                available: Number(balance.available) + amount,
+                locked: Number(balance.locked) - amount
             }
-
-            // Unlock the money/asset
-            await tx.balance.update({
-                where: {
-                    userId_asset: {
-                        userId: userId,
-                        asset: asset
-                    }
-                },
-                data: {
-                    available: Number(balance.available) + amount,
-                    locked: Number(balance.locked) - amount
-                }
-            });
-
-            // Cancel order
-            const updatedOrder = await tx.order.update({
-                where: {
-                    id: orderId
-                },
-                data: {
-                    status: "CANCELLED"
-                }
-            });
-
-            return updatedOrder;
         });
 
-        return Response.json(
-            new ApiResponse(200, cancelledOrder, "order cancelled successfully !!!"),
-            { status: 200 }
-        )
+        // Cancel order
+        const updatedOrder = await tx.order.update({
+            where: {
+                id: orderId
+            },
+            data: {
+                status: "CANCELLED"
+            }
+        });
+
+        return updatedOrder;
     });
+
+    return Response.json(
+        new ApiResponse(200, cancelledOrder, "order cancelled successfully !!!"),
+        { status: 200 }
+    );
 })
