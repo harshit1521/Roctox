@@ -1,6 +1,6 @@
 import { asyncHandler } from "@/src/lib/handler";
 import { NextRequest } from "next/server";
-import { prisma } from "../../../lib/prisma"
+import { prisma } from "../../../../../lib/prisma"
 import { ApiError } from "next/dist/server/api-utils";
 import { ApiResponse } from "@/src/lib/ApiResponese";
 
@@ -9,9 +9,12 @@ import { ApiResponse } from "@/src/lib/ApiResponese";
 export const GET = asyncHandler(async (req: NextRequest) => {
 
     const userId = req.user.Id;
-    const balance = await prisma.balance.findMany({
+    const balance = await prisma.balance.findUnique({
         where: {
-            userId: userId
+            userId_asset: {
+                userId,
+                asset: "USD",
+            },
         },
     });
 

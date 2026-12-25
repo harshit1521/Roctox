@@ -9,14 +9,11 @@ import { ApiResponse } from "@/src/lib/ApiResponese";
 export const GET = asyncHandler(async (req: NextRequest) => {
 
     const userId = req.user.Id;
-    const balance = await prisma.balance.findUnique({
+    const balance = await prisma.balance.findMany({
         where: {
-            userId_asset: {
-                userId,
-                asset: "USD",
-            },
+            userId: userId
         },
-    }); 
+    });
 
 
     if (!balance) throw new ApiError(404, "balance not found !!!");

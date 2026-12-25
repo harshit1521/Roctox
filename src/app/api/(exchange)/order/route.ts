@@ -2,8 +2,8 @@ import { NextRequest } from "next/server";
 import { createOrder } from "@/src/schema/exchange.schema";
 import { asyncHandler } from "@/src/lib/handler";
 import { ApiError } from "@/src/lib/errors";
-import { redis } from "../../../lib/redis"
-import { prisma } from "../../../lib/prisma"
+import { redis } from "../../../../lib/redis"
+import { prisma } from "../../../../lib/prisma"
 import { Prisma } from "@/src/generated/prisma/client";
 
 // prisma generated types 

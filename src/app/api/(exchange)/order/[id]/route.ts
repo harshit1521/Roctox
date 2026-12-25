@@ -1,6 +1,6 @@
 import { asyncHandler } from "@/src/lib/handler";
 import { NextRequest } from "next/server";
-import { orderIdParam } from "../../../../schema/exchange.schema"
+import { orderIdParam } from "../../../../../schema/exchange.schema"
 import { ApiResponse } from "@/src/lib/ApiResponese";
 import { ApiError } from "@src/lib/errors";
 import { prisma } from "@/src/lib/prisma";

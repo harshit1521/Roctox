@@ -1,6 +1,6 @@
 import { asyncHandler } from "@/src/lib/handler";
 import { NextRequest } from "next/server";
-import { prisma } from "../../../lib/prisma"
+import { prisma } from "../../../../lib/prisma"
 import { ApiResponse } from "@/src/lib/ApiResponese";
 
 export const GET = asyncHandler(async (req: Request, res: Response) => {

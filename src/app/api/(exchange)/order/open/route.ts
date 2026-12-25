@@ -1,7 +1,7 @@
 import { asyncHandler } from "@/src/lib/handler";
 import { ApiError } from "next/dist/server/api-utils";
 import { NextRequest } from "next/server";
-import { prisma } from "../../../../lib/prisma"
+import { prisma } from "../../../../../lib/prisma"
 import { ApiResponse } from "@/src/lib/ApiResponese";
 
 
